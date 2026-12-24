@@ -842,7 +842,7 @@ func (g *gen) op() op {
 			o.valI = math.MaxInt32
 		case 2:
 			o.prev = int32(g.rangeI(0, math.MaxInt32-70000))
-			o.valI = int64(o.prev) + g.rangeI(1, 69914)
+			o.valI = int64(o.prev) + g.rangeI(1, 69909)
 		default:
 			o.prev = int32(g.rangeI(0, math.MaxInt32-1))
 			o.valI = g.rangeI(int64(o.prev)+1, math.MaxInt32)

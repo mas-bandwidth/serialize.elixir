@@ -399,7 +399,7 @@ name = Serialize.serialize_copy_string(player_name, 16)
 sequence numbers, ack chains. The domain is `0` to `2^31 - 1` inclusive
 and both `previous` and `current` lie in it; `current > previous`
 always, no wrapping. A difference of 1 costs a single bit; small
-differences ride payload tiers of 5/8/13/18/23 bits; past the ladder,
+differences ride payload tiers of 4/7/12/17/22 bits; past the ladder,
 six zero flags carry `current` itself as 32 raw bits, read unsigned.
 
 The reader reconstructs `current` on BEAM integers, which cannot wrap at
@@ -407,7 +407,7 @@ any width, and refuses the read as `:value_out_of_range` unless the result
 lies in the domain and above `previous` — in the one-bit tier, in each of
 the five bounded tiers, and in the absolute tier alike. Each value has
 one encoding, the first tier its difference fits: the absolute tier
-carrying a difference of 69914 or less is refused as `:non_canonical`.
+carrying a difference of 69909 or less is refused as `:non_canonical`.
 
 ```elixir
 {:ok, stream, _} = Serialize.serialize_int_relative(stream, 100, 101)   # 1 bit

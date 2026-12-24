@@ -569,8 +569,9 @@ defmodule Serialize do
   # int_relative
   # ------------------------------------------------------------------
 
-  # the flag ladder's payload tiers: {min, max} of serialize_int per tier
-  @relative_tiers [{2, 6}, {7, 23}, {24, 280}, {281, 4377}, {4378, 69_914}]
+  # the flag ladder's payload tiers: {min, max} of serialize_int per tier. Each
+  # holds exactly a power of two values, so every payload pattern is in range
+  @relative_tiers [{2, 5}, {6, 21}, {22, 277}, {278, 4373}, {4374, 69_909}]
 
   # the int_relative domain: 0 to 2^31 - 1 inclusive, a property of the
   # operation rather than of the caller's storage type
@@ -578,7 +579,7 @@ defmodule Serialize do
 
   # the largest difference a bounded tier carries: the absolute tier holding
   # a difference this small is a second encoding of the value
-  @relative_bounded_max 69_914
+  @relative_bounded_max 69_909
 
   @doc """
   Serializes `current` relative to `previous`, where `current > previous`
@@ -595,7 +596,7 @@ defmodule Serialize do
   result lies in the domain and is strictly greater than `previous` — in
   the one-bit tier, in each of the five bounded tiers, and in the absolute
   tier alike. Positive only, strictly increasing, no wrapping. The absolute
-  tier is canonical too: carrying a difference of 69914 or less, which a
+  tier is canonical too: carrying a difference of 69909 or less, which a
   bounded tier would have taken, it is refused as `:non_canonical`, after
   the domain rule.
   """

@@ -17,18 +17,18 @@ defmodule Serialize.IntRelativeTest do
     # {difference, total wire bits}: flags plus payload per the ladder
     cases = [
       {1, 1},
-      {2, 2 + 3},
-      {6, 2 + 3},
-      {7, 3 + 5},
-      {23, 3 + 5},
-      {24, 4 + 9},
-      {280, 4 + 9},
-      {281, 5 + 13},
-      {2000, 5 + 13},
-      {4377, 5 + 13},
-      {4378, 6 + 17},
-      {69_914, 6 + 17},
-      {69_915, 6 + 32},
+      {2, 2 + 2},
+      {5, 2 + 2},
+      {6, 3 + 4},
+      {21, 3 + 4},
+      {22, 4 + 8},
+      {277, 4 + 8},
+      {278, 5 + 12},
+      {2000, 5 + 12},
+      {4373, 5 + 12},
+      {4374, 6 + 16},
+      {69_909, 6 + 16},
+      {69_910, 6 + 32},
       {1_000_000_000, 6 + 32}
     ]
 
@@ -64,14 +64,14 @@ defmodule Serialize.IntRelativeTest do
 
     assert read_relative(data, 100_000) == {:error, :value_out_of_range}
     assert read_relative(data, 100_001) == {:error, :value_out_of_range}
-    assert read_relative(data, 100_000 - 69_915) == {:ok, 100_000}
+    assert read_relative(data, 100_000 - 69_910) == {:ok, 100_000}
   end
 
   test "the absolute tier is canonical: a difference a bounded tier carries is refused" do
     data = absolute_tier(100_000)
 
     # the last bounded difference, and the smallest one: second encodings
-    assert read_relative(data, 100_000 - 69_914) == {:error, :non_canonical}
+    assert read_relative(data, 100_000 - 69_909) == {:error, :non_canonical}
     assert read_relative(data, 99_999) == {:error, :non_canonical}
 
     # the domain comes first: a current past it is out of range whatever
@@ -81,21 +81,59 @@ defmodule Serialize.IntRelativeTest do
     assert read_relative(absolute_tier(0xFFFFFFFF), 0x7FFFFFFF) == {:error, :value_out_of_range}
 
     # and the writer never produces the second encoding: a difference of
-    # 69914 takes the bounded tier, 69915 the absolute one
-    {:ok, writer, _} = Serialize.serialize_int_relative(WriteStream.new(), 0, 69_914)
-    assert Serialize.bits_processed(writer) == 6 + 17
-    {:ok, writer, _} = Serialize.serialize_int_relative(WriteStream.new(), 0, 69_915)
-    assert WriteStream.data(WriteStream.flush(writer)) == absolute_tier(69_915)
+    # 69909 takes the bounded tier, 69910 the absolute one
+    {:ok, writer, _} = Serialize.serialize_int_relative(WriteStream.new(), 0, 69_909)
+    assert Serialize.bits_processed(writer) == 6 + 16
+    {:ok, writer, _} = Serialize.serialize_int_relative(WriteStream.new(), 0, 69_910)
+    assert WriteStream.data(WriteStream.flush(writer)) == absolute_tier(69_910)
   end
 
-  test "a tier payload outside its band refuses" do
-    # flags 0,1 select the [2,6] tier with a 3-bit payload; the code 5 + 2
-    # = 7 exceeds the band
-    writer = WriteStream.new()
-    {:ok, writer, _} = Serialize.serialize_bits(writer, 0b10, 2)
-    {:ok, writer, _} = Serialize.serialize_bits(writer, 0b111, 3)
-    data = WriteStream.data(WriteStream.flush(writer))
-    assert read_relative(data, 100) == {:error, :value_out_of_range}
+  test "every difference to the first absolute one costs exactly its tier's width" do
+    # STANDARD.md "int_relative": each bounded tier holds exactly a power of
+    # two values, so its payload wastes no bit. One value too many in any tier
+    # costs that tier a bit (format 2.0 did, in all five), and one too few
+    # moves its neighbour, so either goes red here.
+    tiers = [
+      {1..1, 1},
+      {2..5, 4},
+      {6..21, 7},
+      {22..277, 12},
+      {278..4373, 17},
+      {4374..69_909, 22},
+      {69_910..69_910, 38}
+    ]
+
+    previous = 1000
+
+    for {differences, bits} <- tiers, difference <- differences do
+      current = previous + difference
+      {decoded, written, read} = round_trip(previous, current)
+
+      {:ok, measure, _} =
+        Serialize.serialize_int_relative(MeasureStream.new(), previous, current)
+
+      assert {difference, decoded, written, read, Serialize.bits_processed(measure)} ==
+               {difference, current, bits, bits, bits}
+    end
+  end
+
+  test "a tier's payload with every bit set is its last difference" do
+    # each bounded tier fills its payload width, so no payload pattern is
+    # refused for its own value: {flags, payload bits, last difference}
+    for {flags, bits, last} <- [
+          {2, 2, 5},
+          {3, 4, 21},
+          {4, 8, 277},
+          {5, 12, 4373},
+          {6, 16, 69_909}
+        ] do
+      writer = WriteStream.new()
+      # the flags: zeros, then this tier's one
+      {:ok, writer, _} = Serialize.serialize_bits(writer, 2 ** (flags - 1), flags)
+      {:ok, writer, _} = Serialize.serialize_bits(writer, 2 ** bits - 1, bits)
+      data = WriteStream.data(WriteStream.flush(writer))
+      assert read_relative(data, 100) == {:ok, 100 + last}
+    end
   end
 
   test "truncated streams refuse at every stage of the ladder" do
@@ -165,6 +203,6 @@ defmodule Serialize.IntRelativeTest do
     {:ok, measure, _} = Serialize.serialize_int_relative(measure, 100, 101)
     assert Serialize.bits_processed(measure) == 1
     {:ok, measure, _} = Serialize.serialize_int_relative(measure, 100, 2100)
-    assert Serialize.bits_processed(measure) == 1 + 18
+    assert Serialize.bits_processed(measure) == 1 + 17
   end
 end

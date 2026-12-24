@@ -122,23 +122,23 @@ defmodule Serialize.Interop do
   @relative_vectors [
     # one-bit
     {0, 1},
-    # bounded-3, both ends
+    # bounded-2, both ends
     {0, 2},
+    {0, 5},
+    # bounded-4
     {0, 6},
-    # bounded-5
-    {0, 7},
-    {0, 23},
-    # bounded-9
-    {0, 24},
-    {0, 280},
-    # bounded-13
-    {0, 281},
-    {0, 4377},
-    # bounded-17
-    {0, 4378},
-    {0, 69_914},
+    {0, 21},
+    # bounded-8
+    {0, 22},
+    {0, 277},
+    # bounded-12
+    {0, 278},
+    {0, 4373},
+    # bounded-16
+    {0, 4374},
+    {0, 69_909},
     # absolute, at its smallest difference
-    {0, 69_915},
+    {0, 69_910},
     # one-bit, at the top of the domain
     {2_147_483_646, 2_147_483_647},
     # absolute, at the top of the domain
