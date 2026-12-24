@@ -1,8 +1,8 @@
 name: nightly conformance
 
-# A functional test, nightly on self-hosted runners: this port against the CURRENT C/C++
-# data. ci.yml checks the vendored corpus against upstream on every push and
-# drives the corpus through the C++ reader at the family pin; this job checks
+# A functional test, nightly: this port against the CURRENT C/C++ data. ci.yml
+# checks the vendored corpus against upstream on every push and drives the
+# corpus through the C++ reader at the family pin; this job checks
 # the port against mas-bandwidth/serialize main as it stands tonight.
 # serialize has no corpus generator (the corpus is hand-authored by design,
 # conformance.cpp says why), so the committed upstream corpus is the data, and
@@ -31,9 +31,7 @@ on:
 jobs:
   conformance:
     name: the port against mas-bandwidth/serialize main
-    # THE FORK GUARD: this repository is PUBLIC and these runners are self-hosted.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, nightly]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       MIX_ENV: test
@@ -76,12 +74,8 @@ jobs:
           sed -i "${n}s/^bytes $d/bytes $flipped/" "$f"
           echo "negative control: $f line $n: [$line] is now [$(sed -n "${n}p" "$f")]"
 
-      # The same OTP and Elixir ci.yml uses, installed into the runner's tool
-      # cache, so nothing global changes. setup-beam picks its prebuilt OTP by
-      # the hosted runners' ImageOS, which a self-hosted runner does not set.
+      # the same OTP and Elixir ci.yml uses
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124   # v1
-        env:
-          ImageOS: ubuntu24
         with:
           otp-version: "29.0"
           elixir-version: "1.20.4"

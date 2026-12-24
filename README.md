@@ -18,7 +18,10 @@ written by one reads in any other.
 copy of the specification in
 [mas-bandwidth/serialize](https://github.com/mas-bandwidth/serialize),
 vendored here beside the implementation and held to the upstream text by
-a CI check. serialize.elixir 2.x implements **format version 2.0**.
+a CI check. serialize.elixir 2.2.0 implements
+**format version 2.1**. Format 2.1 changed `int_relative` only: releases before
+2.2.0 carry format 2.0, and the two misread each other's
+`serialize_int_relative` fields, so upgrade both ends together.
 
 If you would rather not write serialize functions by hand,
 [Schema](https://github.com/mas-bandwidth/schema) generates them for Elixir
@@ -40,7 +43,7 @@ Depend on it from git:
 ```elixir
 defp deps do
   [
-    {:serialize, git: "https://github.com/mas-bandwidth/serialize.elixir.git", tag: "v2.1.2"}
+    {:serialize, git: "https://github.com/mas-bandwidth/serialize.elixir.git", tag: "v2.2.0"}
   ]
 end
 ```
